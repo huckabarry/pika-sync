@@ -29,7 +29,11 @@ export async function uploadImage(token: string, blob: Blob, index: number): Pro
   if (response.status === 429) throw new RateLimited();
   const location = response.headers.get('location');
   if (response.status !== 201 || !location) throw new Error(`Pika image upload failed: HTTP ${response.status} ${await detail(response)}`);
-  return location;
+  const url = new URL(location, MEDIA);
+  if (url.origin === new URL(MEDIA).origin && /^\/micropub\/media\/[\w-]+$/.test(url.pathname)) {
+      return url.origin + '/rails/active_storage/blobs/redirect/' + url.pathname.split('/').pop() + `/bluesky-${index + 1}.${extension}`;
+  }
+  return url.href;
 }
 
 export interface NewPost {
